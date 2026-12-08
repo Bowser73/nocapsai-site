@@ -185,7 +185,13 @@ const PAGE_LOADED_AT = Date.now();
           "Service: " + fields.get("interest"),
           "Consent: Store my request and email me about it (2026-11-22).",
           "Company: " + (fields.get("company") || ""),
-          "Request: " + fields.get("message")
+          "Request: " + fields.get("message"),
+          ...(fields.get("service_location") ? [
+            "Location: " + String(fields.get("service_location")).replace(/[\r\n]+/g, " "),
+            "Meeting: " + fields.get("service_mode"),
+            "Requested appointment (Eastern; unconfirmed): " + String(fields.get("appointment_preference")).replace(/[\r\n]+/g, " "),
+            "Owner confirmation and travel approval required."
+          ] : [])
         ].join("\n"));
       }
 
@@ -201,7 +207,7 @@ const PAGE_LOADED_AT = Date.now();
       if (response.ok && result.ok === true) {
         if (inquiry) {
           inquiry.reset();
-          setStatus("Thank you. For a change to a recent inquiry, email info@nocapsai.com. To speak with Alex, call (765) 876-2590.");
+          setStatus(result.duplicate ? "An inquiry already exists for this email. This request was not added. Please email info@nocapsai.com with your update. No appointment is booked." : "Thank you. Your request was received. No appointment is booked. Nate must confirm the time, scope and any travel. For changes, email info@nocapsai.com or call (765) 876-2590.");
         } else {
           setStatus(result.duplicate ? MESSAGES.duplicate : MESSAGES.subscribed);
         }
