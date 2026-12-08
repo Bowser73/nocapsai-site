@@ -154,3 +154,25 @@ test('incomplete or unconsented inquiry cannot send; failed receipt keeps the em
   assert.equal(failed.input.value, 'visitor@example.test');
   assert.match(failed.root.status.textContent, /could not be confirmed/);
 });
+
+test('local service inquiry preserves location and requested time without promising a booking', async () => {
+  let sent;
+  const ui = setup((_url, opts) => { sent = new URLSearchParams(opts.body); return reply({ok:true}); }, {inquiryFields: {
+    name:'QA only',company:'Example',interest:'Computer & software setup',message:'Setup help',
+    service_location:'Rushville, IN 46173',service_mode:'On-site visit requested',appointment_preference:'Friday December 11, 1 PM Eastern'
+  }});
+  ui.input.value='qa@example.com'; ui.submit(); await settle();
+  assert.equal(sent.get('kind'),'contact');
+  assert.match(sent.get('message').match(/\nRequest: ([\s\S]*)$/)[1],/Rushville, IN 46173/);
+  assert.match(sent.get('message'),/Requested appointment \(Eastern; unconfirmed\)/);
+  assert.match(sent.get('message'),/Owner confirmation and travel approval required/);
+  assert.match(ui.root.status.textContent,/No appointment is booked/);
+  assert.ok(sent.get('message').length < 2000);
+});
+
+test('duplicate service inquiry directs updates to the existing contact path', async () => {
+ const ui=setup(() => reply({ok:true,duplicate:true}), {inquiryFields:{name:'QA',interest:'Technology',message:'Test'}});
+ ui.input.value='qa@example.com'; ui.submit(); await settle();
+ assert.match(ui.root.status.textContent,/This request was not added/);
+ assert.match(ui.root.status.textContent,/No appointment is booked/);
+});
